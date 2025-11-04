@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Knitting Row Counter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .setup {
+            margin-bottom: 30px;
+        }
+
+        .setup label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .setup input {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1em;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            transition: border-color 0.3s;
+        }
+
+        .setup input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .setup button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 15px;
+            font-size: 1.2em;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-weight: 600;
+        }
+
+        .setup button:hover {
+            background: #5568d3;
+        }
+
+        .counter-display {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .counter-display.hidden {
+            display: none;
+        }
+
+        .row-count {
+            font-size: 4em;
+            color: #667eea;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .section-count {
+            font-size: 1.5em;
+            color: #764ba2;
+            margin: 10px 0;
+        }
+
+        .max-rows {
+            font-size: 1.2em;
+            color: #666;
+        }
+
+        .instruction {
+            text-align: center;
+            color: #999;
+            font-style: italic;
+            margin: 20px 0;
+        }
+
+        .button-controls {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            justify-content: center;
+        }
+
+        .control-btn {
+            width: 60px;
+            height: 60px;
+            padding: 0;
+            font-size: 2.5em;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-weight: 300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .control-btn:hover {
+            background: #5568d3;
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+
+        .reset-btn {
+            width: 100%;
+            padding: 12px;
+            margin-top: 20px;
+            font-size: 1em;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-weight: 600;
+        }
+
+        .reset-btn:hover {
+            background: #c0392b;
+        }
+
+        .visual-knitting {
+            margin-top: 40px;
+            padding: 20px;
+            padding-left: 60px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column-reverse;
+        }
+
+        .visual-knitting.hidden {
+            display: none;
+        }
+
+        .knitting-row {
+            height: 10px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            margin: 6px 0;
+            border-radius: 4px;
+            animation: rowAppear 0.3s ease-out;
+            position: relative;
+        }
+
+        .knitting-row::before {
+            content: attr(data-row);
+            position: absolute;
+            left: -50px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #667eea;
+            font-size: 0.7em;
+            font-weight: 600;
+            width: 40px;
+            text-align: right;
+        }
+
+        @keyframes rowAppear {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section-divider {
+            height: 3px;
+            background: #e74c3c;
+            margin: 16px 0;
+            position: relative;
+        }
+
+        .section-divider::after {
+            content: attr(data-section);
+            position: absolute;
+            right: 0;
+            top: -20px;
+            background: #e74c3c;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧶 Knitting Row Counter</h1>
+        
+        <div class="setup" id="setup">
+            <label for="maxRows">Maximum Rows per Section:</label>
+            <input type="number" id="maxRows" min="1" value="20" placeholder="Enter max rows">
+            <button onclick="startCounter()">Start Knitting</button>
+        </div>
+
+        <div class="counter-display hidden" id="counterDisplay">
+            <div class="section-count">Section: <span id="sectionCount">1</span></div>
+            <div class="row-count" id="rowCount">0</div>
+            <div class="max-rows">of <span id="maxRowsDisplay">0</span> rows</div>
+            <div class="instruction">Press SPACEBAR to add a row</div>
+            
+            <div class="button-controls">
+                <button class="control-btn" onclick="subtractRow()">−</button>
+                <button class="control-btn" onclick="addRow()">+</button>
+            </div>
+            
+            <button class="reset-btn" onclick="resetCounter()">Reset Project</button>
+        </div>
+
+        <div class="visual-knitting hidden" id="visualKnitting"></div>
+    </div>
+
+    <script>
+        let currentRow = 0;
+        let currentSection = 1;
+        let maxRows = 0;
+        let isActive = false;
+        let totalRowCount = 0;
+
+        function startCounter() {
+            const input = document.getElementById('maxRows');
+            maxRows = parseInt(input.value);
+            
+            if (maxRows < 1 || isNaN(maxRows)) {
+                alert('Please enter a valid number of rows (minimum 1)');
+                return;
+            }
+
+            document.getElementById('setup').classList.add('hidden');
+            document.getElementById('counterDisplay').classList.remove('hidden');
+            document.getElementById('visualKnitting').classList.remove('hidden');
+            document.getElementById('maxRowsDisplay').textContent = maxRows;
+            
+            isActive = true;
+        }
+
+        function addRow() {
+            if (!isActive) return;
+
+            currentRow++;
+            totalRowCount++;
+            
+            if (currentRow > maxRows) {
+                currentRow = 1;
+                currentSection++;
+                addSectionDivider();
+                document.getElementById('sectionCount').textContent = currentSection;
+            }
+
+            document.getElementById('rowCount').textContent = currentRow;
+            addVisualRow();
+        }
+
+        function subtractRow() {
+            if (!isActive || totalRowCount === 0) return;
+
+            const visualKnitting = document.getElementById('visualKnitting');
+            const lastChild = visualKnitting.lastElementChild;
+            
+            // Check if we're removing a section divider
+            if (lastChild && lastChild.classList.contains('section-divider')) {
+                lastChild.remove();
+                currentSection--;
+                currentRow = maxRows;
+                document.getElementById('sectionCount').textContent = currentSection;
+            } else if (lastChild && lastChild.classList.contains('knitting-row')) {
+                // Remove the visual row
+                lastChild.remove();
+                totalRowCount--;
+                currentRow--;
+                
+                // If we go below 1 in current section, go to previous section
+                if (currentRow < 1) {
+                    if (currentSection > 1) {
+                        currentSection--;
+                        currentRow = maxRows;
+                        // Remove the section divider
+                        const newLastChild = visualKnitting.lastElementChild;
+                        if (newLastChild && newLastChild.classList.contains('section-divider')) {
+                            newLastChild.remove();
+                        }
+                        document.getElementById('sectionCount').textContent = currentSection;
+                    } else {
+                        currentRow = 0;
+                    }
+                }
+            }
+
+            document.getElementById('rowCount').textContent = currentRow;
+        }
+
+        function addVisualRow() {
+            const visualKnitting = document.getElementById('visualKnitting');
+            const row = document.createElement('div');
+            row.className = 'knitting-row';
+            row.setAttribute('data-row', totalRowCount);
+            visualKnitting.appendChild(row);
+            
+            visualKnitting.scrollTop = visualKnitting.scrollHeight;
+        }
+
+        function addSectionDivider() {
+            const visualKnitting = document.getElementById('visualKnitting');
+            const divider = document.createElement('div');
+            divider.className = 'section-divider';
+            divider.setAttribute('data-section', `Section ${currentSection - 1} Complete`);
+            visualKnitting.appendChild(divider);
+        }
+
+        function resetCounter() {
+            if (!confirm('Are you sure you want to reset your project?')) {
+                return;
+            }
+            
+            currentRow = 0;
+            currentSection = 1;
+            totalRowCount = 0;
+            isActive = false;
+            
+            document.getElementById('rowCount').textContent = 0;
+            document.getElementById('sectionCount').textContent = 1;
+            document.getElementById('visualKnitting').innerHTML = '';
+            document.getElementById('setup').classList.remove('hidden');
+            document.getElementById('counterDisplay').classList.add('hidden');
+            document.getElementById('visualKnitting').classList.add('hidden');
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (event.code === 'Space' && isActive) {
+                event.preventDefault();
+                addRow();
+            }
+        });
+    </script>
+</body>
+</html>
