@@ -80,6 +80,12 @@
             background: #5568d3;
         }
 
+        .setup input:disabled,
+        .setup button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
         .counter-display {
             text-align: center;
             margin: 30px 0;
@@ -147,24 +153,6 @@
             transform: scale(0.95);
         }
 
-        .reset-btn {
-            width: 100%;
-            padding: 12px;
-            margin-top: 20px;
-            font-size: 1em;
-            background: #e74c3c;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: background 0.3s;
-            font-weight: 600;
-        }
-
-        .reset-btn:hover {
-            background: #c0392b;
-        }
-
         .visual-knitting {
             margin-top: 40px;
             padding: 20px;
@@ -224,7 +212,7 @@
             content: attr(data-section);
             position: absolute;
             right: 0;
-            top: -20px;
+            top: -10px;
             background: #e74c3c;
             color: white;
             padding: 2px 8px;
@@ -239,7 +227,7 @@
         
         <div class="setup" id="setup">
             <label for="maxRows">Maximum Rows per Section:</label>
-            <input type="number" id="maxRows" min="1" value="20" placeholder="Enter max rows">
+            <input type="number" id="maxRows" min="1" value="1" placeholder="Enter max rows">
             <button onclick="startCounter()">Start Knitting</button>
         </div>
 
@@ -253,8 +241,6 @@
                 <button class="control-btn" onclick="subtractRow()">−</button>
                 <button class="control-btn" onclick="addRow()">+</button>
             </div>
-            
-            <button class="reset-btn" onclick="resetCounter()">Reset Project</button>
         </div>
 
         <div class="visual-knitting hidden" id="visualKnitting"></div>
@@ -266,16 +252,27 @@
         let maxRows = 0;
         let isActive = false;
         let totalRowCount = 0;
+        let resetPoint = 0;
 
         function startCounter() {
             const input = document.getElementById('maxRows');
-            maxRows = parseInt(input.value);
+            const newMaxRows = parseInt(input.value);
             
-            if (maxRows < 1 || isNaN(maxRows)) {
+            if (newMaxRows < 1 || isNaN(newMaxRows)) {
                 alert('Please enter a valid number of rows (minimum 1)');
                 return;
             }
 
+            // If maxRows is being changed mid-project, reset counters
+            if (isActive && newMaxRows !== maxRows) {
+                currentRow = 0;
+                currentSection = 1;
+                resetPoint = totalRowCount;  // Mark where the reset happened
+                document.getElementById('rowCount').textContent = 0;
+                document.getElementById('sectionCount').textContent = 1;
+            }
+
+            maxRows = newMaxRows;
             document.getElementById('setup').classList.add('hidden');
             document.getElementById('counterDisplay').classList.remove('hidden');
             document.getElementById('visualKnitting').classList.remove('hidden');
@@ -293,26 +290,36 @@
             if (currentRow > maxRows) {
                 currentRow = 1;
                 currentSection++;
-                addSectionDivider();
                 document.getElementById('sectionCount').textContent = currentSection;
             }
 
             document.getElementById('rowCount').textContent = currentRow;
             addVisualRow();
+
+            if (currentRow == maxRows) {
+                addSectionDivider();
+            }
         }
 
         function subtractRow() {
             if (!isActive || totalRowCount === 0) return;
 
+            // Prevent subtracting past the reset point
+            if (totalRowCount <= resetPoint) return;
+
             const visualKnitting = document.getElementById('visualKnitting');
             const lastChild = visualKnitting.lastElementChild;
             
-            // Check if we're removing a section divider
+            // Check if we're removing a section divider (at maxRows, haven't moved to next section yet)
             if (lastChild && lastChild.classList.contains('section-divider')) {
                 lastChild.remove();
-                currentSection--;
-                currentRow = maxRows;
-                document.getElementById('sectionCount').textContent = currentSection;
+                // Now remove the actual row too
+                const newLastChild = visualKnitting.lastElementChild;
+                if (newLastChild && newLastChild.classList.contains('knitting-row')) {
+                    newLastChild.remove();
+                    totalRowCount--;
+                    currentRow--;
+                }
             } else if (lastChild && lastChild.classList.contains('knitting-row')) {
                 // Remove the visual row
                 lastChild.remove();
@@ -324,11 +331,6 @@
                     if (currentSection > 1) {
                         currentSection--;
                         currentRow = maxRows;
-                        // Remove the section divider
-                        const newLastChild = visualKnitting.lastElementChild;
-                        if (newLastChild && newLastChild.classList.contains('section-divider')) {
-                            newLastChild.remove();
-                        }
                         document.getElementById('sectionCount').textContent = currentSection;
                     } else {
                         currentRow = 0;
@@ -353,26 +355,8 @@
             const visualKnitting = document.getElementById('visualKnitting');
             const divider = document.createElement('div');
             divider.className = 'section-divider';
-            divider.setAttribute('data-section', `Section ${currentSection - 1} Complete`);
+            divider.setAttribute('data-section', `Section ${currentSection} Complete (Max=${maxRows})`);
             visualKnitting.appendChild(divider);
-        }
-
-        function resetCounter() {
-            if (!confirm('Are you sure you want to reset your project?')) {
-                return;
-            }
-            
-            currentRow = 0;
-            currentSection = 1;
-            totalRowCount = 0;
-            isActive = false;
-            
-            document.getElementById('rowCount').textContent = 0;
-            document.getElementById('sectionCount').textContent = 1;
-            document.getElementById('visualKnitting').innerHTML = '';
-            document.getElementById('setup').classList.remove('hidden');
-            document.getElementById('counterDisplay').classList.add('hidden');
-            document.getElementById('visualKnitting').classList.add('hidden');
         }
 
         document.addEventListener('keydown', function(event) {
